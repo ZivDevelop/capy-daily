@@ -121,14 +121,9 @@ export class Game {
     this.tryMove(idx, true);
   }
 
-  /** The pointer dragged onto a new cell: step forward, or step back onto the previous cell. */
+  /** The pointer dragged onto a new cell: step forward only. Dragging back over your own steps does nothing. */
   dragCell(idx: number): void {
     if (!this.canAct) return;
-    const t = this.state.trail;
-    if (t.length >= 2 && idx === t[t.length - 2]) {
-      this.undoMove();
-      return;
-    }
     if (idx !== head(this.state)) this.tryMove(idx, false);
   }
 
