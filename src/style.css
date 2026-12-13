@@ -963,3 +963,21 @@ html, body { font-weight: 600; font-synthesis: none; }
 .logo h1 { -webkit-text-stroke: 0; text-shadow: 0 3px 0 #fff6dd, 0 5px 0 var(--line); letter-spacing: 0.5px; }
 .modal { background: rgba(91, 53, 25, 0.38); }
 .modal.on { backdrop-filter: none; }
+
+/* ---- icons ---- */
+.i { display: inline-grid; place-items: center; font-size: 1.2em; vertical-align: -0.24em; margin: 0 0.18em; line-height: 1; }
+.i svg { display: block; }
+.chip .i { font-size: 1.35em; margin: 0 0.3em 0 0; vertical-align: middle; }
+.lbl { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.lbl .i { margin: 0 0.1em; font-size: 1.3em; }
+.btn.hint .lbl .i svg { filter: drop-shadow(0 1px 0 rgba(0,0,0,.25)); }
+.stat-ico { display: grid; place-items: center; font-size: 30px; line-height: 1; margin-bottom: 2px; }
+.stat-ico svg { display: block; }
+.help-ico { font-size: 26px; display: grid; place-items: center; }
+.help-ico svg { display: block; }
+.streak-chip { display: inline-flex; align-items: center; gap: 2px; }
+.streak .i { font-size: 1.4em; }
+.achip small { display: inline-flex; align-items: center; gap: 2px; }
+.achip small .i { font-size: 1.25em; margin: 0; }
+.btn .ico svg { width: 1em; height: 1em; }
+.solved-line .i, .solved-line span svg { font-size: 1.1em; }

@@ -8,7 +8,7 @@ import { BoardView } from '../render/board';
 import { copyText, formatTime } from '../share';
 import { addDays, load, persist, type PracticeKey } from '../state/storage';
 import { clear, h } from './dom';
-import { capySvg, icons } from './icons';
+import { capySvg, icons, inline } from './icons';
 
 type ScreenName = 'home' | 'play' | 'archive';
 
@@ -59,9 +59,9 @@ export function boot(root: HTMLElement): void {
     h(
       'div',
       { class: 'hud' },
-      h('div', { class: 'chip' }, '⏱ ', timeVal),
+      h('div', { class: 'chip' }, h('span', { class: 'i', html: icons.timer }), timeVal),
       h('div', { class: 'chip' }, h('span', { html: icons.undo, class: 'mini' }), ' ', undoVal),
-      h('div', { class: 'chip' }, '🍊 ', leftVal, ' left'),
+      h('div', { class: 'chip' }, h('span', { class: 'i', html: icons.tangerine }), leftVal, ' left'),
     ),
     h('div', { class: 'board-wrap' }, canvas),
     h('div', { class: 'controls' }, btnUndo, btnRestart, btnMenu),
@@ -134,7 +134,7 @@ export function boot(root: HTMLElement): void {
     if (e.target === modalEl && modalDismiss) modalDismiss();
   });
 
-  const btn = (label: string, cls: string, onclick: () => void, sub?: string): HTMLButtonElement =>
+  const btn = (label: string | Node, cls: string, onclick: () => void, sub?: string): HTMLButtonElement =>
     h(
       'button',
       {
@@ -220,7 +220,7 @@ export function boot(root: HTMLElement): void {
       { class: 'card menu' },
       h('h2', null, 'Paused'),
       btn('Resume', 'primary', closeMenu),
-      btn('🎬 Hint', 'hint', () => void onHint(), 'Watch a short ad'),
+      btn(h('span', { class: 'lbl' }, h('span', { class: 'i', html: icons.ad }), 'Hint'), 'hint', () => void onHint(), 'Watch a short ad'),
       h('div', { class: 'row' }, btn('Restart', 'ghost', () => { closeMenu(); game?.restartPuzzle(); }), btn('Home', 'ghost', leavePlay)),
     );
     showModal(card, closeMenu);
@@ -239,7 +239,7 @@ export function boot(root: HTMLElement): void {
 
   // ---- result card ---------------------------------------------------------------------
   function stat(icon: string, label: string, value: Node | string, i: number): HTMLElement {
-    return h('div', { class: 'stat', style: `animation-delay:${180 + i * 110}ms` }, h('div', { class: 'stat-ico' }, icon), h('div', { class: 'stat-val' }, value), h('div', { class: 'stat-label' }, label));
+    return h('div', { class: 'stat', style: `animation-delay:${180 + i * 110}ms` }, h('div', { class: 'stat-ico', html: icon }), h('div', { class: 'stat-val' }, value), h('div', { class: 'stat-label' }, label));
   }
 
   function showResult(r: WinResult): void {
@@ -247,12 +247,12 @@ export function boot(root: HTMLElement): void {
     if (!g) return;
     const cfg = g.cfg;
     const timeEl = h('b', null, '0:00');
-    const streakEl = r.streak > 0 ? h('div', { class: `streak ${r.newBest ? 'best' : ''}` }, '🔥 ', h('b', null, String(r.streak)), r.streak === 1 ? ' day' : ' day streak', r.newBest ? '  New best!' : '') : null;
+    const streakEl = r.streak > 0 ? h('div', { class: `streak ${r.newBest ? 'best' : ''}` }, h('span', { class: 'i', html: icons.flame }), ' ', h('b', null, String(r.streak)), r.streak === 1 ? ' day' : ' day streak', r.newBest ? '  New best!' : '') : null;
     const shareBtn = btn('Share result', cfg.mode === 'practice' ? 'ghost' : 'primary', () => void doShare(r.share, shareBtn, card));
     const buttons: HTMLElement[] = [];
     if (cfg.mode === 'practice' && cfg.practiceKey) {
       const key = cfg.practiceKey;
-      buttons.push(btn('Next puzzle ▶', 'primary', () => void nextPractice(key)), shareBtn, btn('Home', 'ghost', leavePlay));
+      buttons.push(btn(h('span', { class: 'lbl' }, 'Next puzzle', h('span', { class: 'i', html: icons.next })), 'primary', () => void nextPractice(key)), shareBtn, btn('Home', 'ghost', leavePlay));
     } else {
       buttons.push(shareBtn, btn('Past dailies', 'ghost', () => { game?.close(); game = null; hideModal(); go('archive'); }), btn('Home', 'ghost', leavePlay));
     }
@@ -262,7 +262,7 @@ export function boot(root: HTMLElement): void {
       h('div', { class: 'result-capy', html: capySvg('happy') }),
       h('h2', null, r.scored ? 'Ahh, so warm!' : 'Solved again!'),
       h('p', { class: 'sub' }, `${cfg.title} · ${cfg.def.n}×${cfg.def.n}`),
-      h('div', { class: 'stats' }, stat('⏱', 'Time', timeEl, 0), stat('↩', 'Undos', String(r.undos), 1), stat('💡', 'Hints', String(r.hints), 2)),
+      h('div', { class: 'stats' }, stat(icons.timer, 'Time', timeEl, 0), stat(icons.undo, 'Undos', String(r.undos), 1), stat(icons.bulb, 'Hints', String(r.hints), 2)),
       streakEl,
       r.scored ? null : h('p', { class: 'note' }, 'Replay: not scored'),
       h('div', { class: 'stack' }, ...buttons),
@@ -322,17 +322,15 @@ export function boot(root: HTMLElement): void {
   function openHelp(): void {
     synth.unlock();
     const row = (icon: string, text: string): HTMLElement =>
-      icon.startsWith('<')
-        ? h('div', { class: 'help-row' }, h('div', { class: 'help-ico mini-capy', html: icon }), h('div', null, text))
-        : h('div', { class: 'help-row' }, h('div', { class: 'help-ico' }, icon), h('div', null, text));
+      h('div', { class: 'help-row' }, h('div', { class: `help-ico ${icon.includes('capy-svg') ? 'mini-capy' : ''}`, html: icon }), h('div', null, text));
     const card = h(
       'div',
       { class: 'card help' },
       h('h2', null, 'How to play'),
       row(capySvg('idle'), 'Hop to a neighbouring tile. Tap, drag or use the arrow keys.'),
-      row('🟩', 'Step on every green tile exactly once. Rocks block the way.'),
-      row('♨️', 'The hot spring opens after the last tile. Finish there!'),
-      row('↩', 'Stuck? Undo as often as you like. Only the time counts.'),
+      row(icons.grass, 'Step on every green tile exactly once. Rocks block the way.'),
+      row(icons.spring, 'The hot spring opens after the last tile. Finish there!'),
+      row(icons.undo, 'Stuck? Undo as often as you like. Only the time counts.'),
       btn('Got it', 'primary', () => { save.seenHelp = true; persist(); hideModal(); game?.resume(); }),
     );
     game?.pause();
@@ -359,7 +357,7 @@ export function boot(root: HTMLElement): void {
     const dailyCard = h(
       'div',
       { class: `daily-card ${rec ? 'solved' : ''}`, style: 'animation-delay:120ms' },
-      h('div', { class: 'daily-head' }, h('div', null, h('div', { class: 'daily-title' }, `Daily #${d.number}`), h('div', { class: 'daily-sub' }, `${d.def.n}×${d.def.n} · ${prettyDate(d.date, true)}`)), streak > 0 ? h('div', { class: 'streak-chip' }, `🔥 ${streak}`) : null),
+      h('div', { class: 'daily-head' }, h('div', null, h('div', { class: 'daily-title' }, `Daily #${d.number}`), h('div', { class: 'daily-sub' }, `${d.def.n}×${d.def.n} · ${prettyDate(d.date, true)}`)), streak > 0 ? h('div', { class: 'streak-chip' }, h('span', { class: 'i', html: icons.flame }), String(streak)) : null),
       rec ? h('div', { class: 'solved-line' }, h('span', { html: icons.check }), ` Solved in ${formatTime(rec.time)}`) : null,
       btn(rec ? 'Replay (not scored)' : 'Play today', rec ? 'ghost' : 'primary big', startDaily),
       preview ? h('div', { class: 'preview-tag' }, `Preview · launches ${prettyDate(LAUNCH)}, 2027`) : countdown,
@@ -424,7 +422,7 @@ export function boot(root: HTMLElement): void {
         { class: `achip ${rec ? 'done' : ''} ${free ? '' : 'locked'}`, style: `animation-delay:${Math.min(i, 20) * 28}ms`, onclick: () => { synth.unlock(); synth.click(); onArchivePick(date, free); } },
         h('b', null, `#${d.number}`),
         h('span', null, prettyDate(date)),
-        h('small', null, rec ? `✓ ${formatTime(rec.time)}` : free ? `${d.def.n}×${d.def.n}` : '🎬 locked'),
+        h('small', { html: rec ? `${inline(icons.check)} ${formatTime(rec.time)}` : free ? `${d.def.n}×${d.def.n}` : `${inline(icons.lock)} locked` }),
       );
       if (date === t) chip.classList.add('today');
       grid.append(chip);
@@ -447,7 +445,7 @@ export function boot(root: HTMLElement): void {
       { class: 'card menu' },
       h('h2', null, `Daily #${d.number}`),
       h('p', { class: 'sub' }, `${prettyDate(date, true)} · ${d.def.n}×${d.def.n}`),
-      btn('🎬 Unlock', 'hint', () => void unlock(date), 'Watch a short ad'),
+      btn(h('span', { class: 'lbl' }, h('span', { class: 'i', html: icons.ad }), 'Unlock'), 'hint', () => void unlock(date), 'Watch a short ad'),
       btn('Not now', 'ghost', hideModal),
     );
     showModal(card, hideModal);

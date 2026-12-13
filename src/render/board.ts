@@ -584,7 +584,7 @@ export class BoardView {
     total: number,
   ): { top: string; side: string } {
     if (k === START) return { top: '#f7dca8', side: '#d8b57d' };
-    if (k === SPRING) return { top: '#8fdcf2', side: '#4fb7d8' };
+    if (k === SPRING) return { top: '#efe0bd', side: '#cdb88a' };
     if (visited) {
       const h = (this.hue + (ord / total) * 90) % 360;
       return { top: `hsl(${h} 62% 87%)`, side: `hsl(${h} 42% 72%)` };
@@ -603,6 +603,7 @@ export class BoardView {
     const th = (pressed ? 0.04 : 0.11) * cs;
     const lift = pressed ? cs * 0.06 : 0;
     const col = this.tileColors(k, visited, ord, total);
+    if (k === GRASS && !visited && ((idx % n) + Math.floor(idx / n)) % 2 === 1) col.top = '#aadc84';
     const x = this.ox + (idx % n) * cs + g;
     const y = this.oy + Math.floor(idx / n) * cs + g + lift;
     let wx = 0;
@@ -614,7 +615,7 @@ export class BoardView {
     ctx.translate(-ts / 2, -ts / 2);
     ctx.lineJoin = 'round';
     ctx.lineWidth = cs * 0.03;
-    ctx.strokeStyle = k === SPRING ? '#2f6f93' : '#6a4224';
+    ctx.strokeStyle = '#6a4224';
     ctx.fillStyle = col.side;
     rr(ctx, 0, th, ts, ts, cs * 0.22);
     ctx.fill();
@@ -623,41 +624,62 @@ export class BoardView {
     rr(ctx, 0, 0, ts, ts, cs * 0.22);
     ctx.fill();
     ctx.stroke();
-    // soft top-left highlight
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    rr(ctx, ts * 0.08, ts * 0.07, ts * 0.84, ts * 0.2, cs * 0.1);
-    ctx.fill();
+    // light rim along the top edge
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = cs * 0.026;
+    rr(ctx, cs * 0.035, cs * 0.035, ts - cs * 0.07, ts - cs * 0.07, cs * 0.19);
+    ctx.stroke();
 
     if (k === GRASS && !visited) {
-      ctx.strokeStyle = '#7fba5a';
-      ctx.lineWidth = cs * 0.035;
       ctx.lineCap = 'round';
-      for (let i = 0; i < 3; i++) {
-        const hx = hash(idx * 3 + i);
-        const hy = hash(idx * 7 + i + 11);
-        const tx = ts * (0.18 + hx * 0.64);
-        const ty = ts * (0.4 + hy * 0.42);
+      ctx.strokeStyle = '#6aa646';
+      ctx.lineWidth = cs * 0.034;
+      for (let i = 0; i < 2; i++) {
+        const tx = ts * (0.2 + hash(idx * 3 + i) * 0.6);
+        const ty = ts * (0.48 + hash(idx * 7 + i + 11) * 0.38);
         ctx.beginPath();
         ctx.moveTo(tx, ty);
-        ctx.lineTo(tx - cs * 0.025, ty - cs * 0.09);
+        ctx.quadraticCurveTo(tx - cs * 0.04, ty - cs * 0.05, tx - cs * 0.06, ty - cs * 0.1);
         ctx.moveTo(tx, ty);
-        ctx.lineTo(tx + cs * 0.035, ty - cs * 0.08);
+        ctx.lineTo(tx, ty - cs * 0.12);
+        ctx.moveTo(tx, ty);
+        ctx.quadraticCurveTo(tx + cs * 0.04, ty - cs * 0.05, tx + cs * 0.07, ty - cs * 0.09);
         ctx.stroke();
       }
+      if (hash(idx * 13 + 5) > 0.68) {
+        const fx = ts * (0.25 + hash(idx * 17) * 0.5);
+        const fy = ts * (0.3 + hash(idx * 19) * 0.3);
+        ctx.fillStyle = '#fff';
+        ctx.lineWidth = cs * 0.014;
+        ctx.strokeStyle = 'rgba(106,66,36,0.5)';
+        for (let a = 0; a < 5; a++) {
+          const ang = (a / 5) * Math.PI * 2 + hash(idx) * 3;
+          ctx.beginPath();
+          ctx.arc(fx + Math.cos(ang) * cs * 0.045, fy + Math.sin(ang) * cs * 0.045, cs * 0.034, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#ffc93c';
+        ctx.beginPath();
+        ctx.arc(fx, fy, cs * 0.028, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (k === START) {
-      // paw print
-      ctx.fillStyle = 'rgba(160,110,60,0.35)';
+      // paw print: pad plus four toes
+      ctx.fillStyle = 'rgba(139,90,43,0.45)';
+      const cx = ts / 2;
+      const cy = ts * 0.58;
       ctx.beginPath();
-      ctx.ellipse(ts / 2, ts * 0.6, cs * 0.14, cs * 0.11, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy + cs * 0.05, cs * 0.15, cs * 0.115, 0, 0, Math.PI * 2);
       ctx.fill();
-      for (const [dx, dy] of [
-        [-0.17, 0.36],
-        [-0.06, 0.28],
-        [0.06, 0.28],
-        [0.17, 0.36],
+      for (const [dx, dy, rot] of [
+        [-0.18, -0.03, -0.5],
+        [-0.065, -0.14, -0.15],
+        [0.065, -0.14, 0.15],
+        [0.18, -0.03, 0.5],
       ]) {
         ctx.beginPath();
-        ctx.arc(ts / 2 + dx * cs, ts * 0.5 + (dy - 0.3) * cs, cs * 0.045, 0, Math.PI * 2);
+        ctx.ellipse(cx + dx * cs, cy + dy * cs, cs * 0.05, cs * 0.065, rot, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (k === SPRING) {
@@ -674,26 +696,61 @@ export class BoardView {
     ctx.save();
     ctx.translate(ts / 2, ts / 2);
     if (open) {
-      const glow = 0.4 + 0.2 * Math.sin(now / 260);
-      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, ts * 0.8);
+      const glow = 0.45 + 0.2 * Math.sin(now / 260);
+      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, ts * 0.85);
       gr.addColorStop(0, `rgba(255,243,176,${glow})`);
       gr.addColorStop(1, 'rgba(255,243,176,0)');
       ctx.fillStyle = gr;
       ctx.fillRect(-ts, -ts, ts * 2, ts * 2);
-    } else {
-      ctx.fillStyle = 'rgba(60,70,100,0.16)';
-      rr(ctx, -ts / 2, -ts / 2, ts, ts, cs * 0.22);
+    }
+    const rx = ts * 0.42;
+    const ry = ts * 0.33;
+    ctx.lineWidth = cs * 0.028;
+    ctx.strokeStyle = '#6a4224';
+    // stone rim
+    ctx.fillStyle = '#d5bf92';
+    ctx.beginPath();
+    ctx.ellipse(0, cs * 0.03, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + 0.4;
+      ctx.fillStyle = i % 2 ? '#c2aa7a' : '#e4d2a8';
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a) * rx * 0.9, cs * 0.03 + Math.sin(a) * ry * 0.9, cs * 0.05, cs * 0.036, a, 0, Math.PI * 2);
       ctx.fill();
     }
+    // water
+    const wg = ctx.createLinearGradient(0, -ry, 0, ry);
+    wg.addColorStop(0, open ? '#b4f0ff' : '#9bc0d0');
+    wg.addColorStop(1, open ? '#58c3ea' : '#6f9bb0');
+    ctx.fillStyle = wg;
+    ctx.strokeStyle = '#2f6f93';
+    ctx.lineWidth = cs * 0.02;
+    ctx.beginPath();
+    ctx.ellipse(0, cs * 0.04, rx * 0.8, ry * 0.74, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, cs * 0.04, rx * 0.8, ry * 0.74, 0, 0, Math.PI * 2);
+    ctx.clip();
     for (let k = 0; k < 2; k++) {
       const ph = (now / 1500 + k / 2) % 1;
-      ctx.globalAlpha = (1 - ph) * (open ? 0.7 : 0.35);
+      ctx.globalAlpha = (1 - ph) * (open ? 0.85 : 0.45);
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = cs * 0.035;
+      ctx.lineWidth = cs * 0.03;
       ctx.beginPath();
-      ctx.ellipse(0, cs * 0.02, ts * (0.12 + ph * 0.3), ts * (0.07 + ph * 0.18), 0, 0, Math.PI * 2);
+      ctx.ellipse(0, cs * 0.04, rx * (0.1 + ph * 0.6), ry * (0.08 + ph * 0.5), 0, 0, Math.PI * 2);
       ctx.stroke();
     }
+    ctx.restore();
+    ctx.globalAlpha = open ? 0.9 : 0.5;
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = cs * 0.03;
+    ctx.beginPath();
+    ctx.arc(-rx * 0.35, cs * 0.04 - ry * 0.12, rx * 0.28, Math.PI * 1.1, Math.PI * 1.45);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -746,28 +803,59 @@ export class BoardView {
     const delay = (Math.abs(Math.floor(idx / s.p.n) - Math.floor(s.p.start / s.p.n)) + Math.abs((idx % s.p.n) - (s.p.start % s.p.n))) * 38 + 80;
     const sc = easeOutBack(clamp((now - this.introAt - delay) / 360));
     if (sc <= 0) return;
+    const j = (i: number): number => (hash(idx * 5 + i) - 0.5) * 0.06;
+    const base: [number, number][] = [
+      [-0.37, 0.12],
+      [-0.31, -0.13],
+      [-0.12, -0.3],
+      [0.14, -0.31],
+      [0.33, -0.13],
+      [0.38, 0.12],
+      [0.2, 0.25],
+      [-0.2, 0.26],
+    ];
+    const pts = base.map(([x, y], i) => [(x + j(i)) * cs, (y + j(i + 9)) * cs] as [number, number]);
+    const poly = (list: [number, number][]): void => {
+      ctx.beginPath();
+      list.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+    };
     ctx.save();
-    ctx.translate(c.x, c.y + cs * 0.12);
+    ctx.translate(c.x, c.y + cs * 0.1);
     ctx.scale(sc, sc);
-    ctx.fillStyle = 'rgba(70,40,10,0.18)';
+    ctx.fillStyle = 'rgba(70,40,10,0.2)';
     ctx.beginPath();
-    ctx.ellipse(0, cs * 0.12, cs * 0.4, cs * 0.12, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, cs * 0.2, cs * 0.42, cs * 0.12, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#8b857e';
-    ctx.beginPath();
-    ctx.ellipse(0, cs * 0.02, cs * 0.38, cs * 0.3, 0, 0, Math.PI * 2);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = cs * 0.034;
+    ctx.strokeStyle = '#4d4137';
+    ctx.fillStyle = '#a49e95';
+    poly(pts);
     ctx.fill();
-    ctx.fillStyle = '#c0bab2';
-    ctx.beginPath();
-    ctx.ellipse(-cs * 0.02, -cs * 0.05, cs * 0.36, cs * 0.28, 0, 0, Math.PI * 2);
+    // lit top-left facet, shaded right facet
+    ctx.fillStyle = '#cdc7bd';
+    poly([pts[1], pts[2], pts[3], [cs * 0.05, -cs * 0.06], [-cs * 0.2, -cs * 0.02]]);
     ctx.fill();
-    ctx.fillStyle = '#aaa49c';
-    ctx.beginPath();
-    ctx.ellipse(cs * 0.2, cs * 0.04, cs * 0.15, cs * 0.13, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#7f7970';
+    poly([pts[4], pts[5], pts[6], [cs * 0.02, cs * 0.25], [cs * 0.15, -cs * 0.05]]);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    poly(pts);
+    ctx.stroke();
+    ctx.lineWidth = cs * 0.022;
     ctx.beginPath();
-    ctx.ellipse(-cs * 0.13, -cs * 0.14, cs * 0.12, cs * 0.06, -0.5, 0, Math.PI * 2);
+    ctx.moveTo(-cs * 0.2, -cs * 0.02);
+    ctx.lineTo(cs * 0.05, -cs * 0.06);
+    ctx.lineTo(cs * 0.15, -cs * 0.05);
+    ctx.stroke();
+    // moss and a glint
+    ctx.fillStyle = '#7dbd57';
+    ctx.beginPath();
+    ctx.ellipse(-cs * 0.1, -cs * 0.25, cs * 0.1, cs * 0.045, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(-cs * 0.2, -cs * 0.12, cs * 0.05, cs * 0.025, -0.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -786,25 +874,53 @@ export class BoardView {
     if (r <= 0) return;
     ctx.save();
     ctx.translate(c.x, c.y + cs * 0.04 + bounce - pulse * cs * 0.06);
-    ctx.fillStyle = 'rgba(70,40,10,0.18)';
+    ctx.fillStyle = 'rgba(70,40,10,0.2)';
     ctx.beginPath();
-    ctx.ellipse(0, r * 0.9, r * 0.9, r * 0.32, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, r * 0.95, r * 0.95, r * 0.3, 0, 0, Math.PI * 2);
     ctx.fill();
-    const gr = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r * 1.1);
-    gr.addColorStop(0, '#ffc15a');
-    gr.addColorStop(1, '#f07c0c');
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    // body
+    const gr = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.2);
+    gr.addColorStop(0, '#ffb64a');
+    gr.addColorStop(1, '#f2790b');
     ctx.fillStyle = gr;
+    ctx.strokeStyle = '#7a3a05';
+    ctx.lineWidth = r * 0.15;
     ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, r * 1.05, r * 0.96, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.stroke();
+    // navel, glint, rind speckles
+    ctx.fillStyle = '#c4600a';
     ctx.beginPath();
-    ctx.ellipse(-r * 0.4, -r * 0.45, r * 0.22, r * 0.13, -0.6, 0, Math.PI * 2);
+    ctx.ellipse(0, -r * 0.82, r * 0.17, r * 0.08, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#4caf50';
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
     ctx.beginPath();
-    ctx.ellipse(r * 0.18, -r * 0.98, r * 0.4, r * 0.18, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(-r * 0.42, -r * 0.34, r * 0.26, r * 0.14, -0.7, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = 'rgba(160,70,0,0.28)';
+    for (const [dx, dy] of [[0.35, 0.3], [0.1, 0.55], [0.5, -0.1], [-0.2, 0.35]]) {
+      ctx.beginPath();
+      ctx.arc(r * dx, r * dy, r * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // leaf with a midrib
+    ctx.fillStyle = '#5ab552';
+    ctx.strokeStyle = '#2f6b2d';
+    ctx.lineWidth = r * 0.1;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.04, -r * 0.88);
+    ctx.quadraticCurveTo(r * 0.5, -r * 1.7, r * 1.15, -r * 1.2);
+    ctx.quadraticCurveTo(r * 0.7, -r * 0.75, r * 0.04, -r * 0.88);
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = r * 0.06;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.1, -r * 0.9);
+    ctx.quadraticCurveTo(r * 0.55, -r * 1.15, r * 0.95, -r * 1.2);
+    ctx.stroke();
     ctx.restore();
   }
 

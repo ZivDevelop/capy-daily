@@ -15,8 +15,8 @@ export interface ShareInfo {
 
 /** Spoiler-free result text, in the exact format from the brief. */
 export function shareText(i: ShareInfo): string {
-  const lines = [`${i.title} 🦫♨️`, `${i.n}×${i.n} · ⏱ ${formatTime(i.time)} · ↩ ${i.undos} · 💡 ${i.hints}`];
-  if (i.streak && i.streak > 0) lines.push(`🔥 Streak ${i.streak}`);
+  const lines = [i.title, `${i.n}×${i.n} · Time ${formatTime(i.time)} · Undos ${i.undos} · Hints ${i.hints}`];
+  if (i.streak && i.streak > 0) lines.push(`Streak ${i.streak}`);
   return lines.join('\n');
 }
 
