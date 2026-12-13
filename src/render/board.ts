@@ -1,4 +1,5 @@
 import { GRASS, ROCK, SPRING, START, head, isWon, legalMoves, springOpen, type GameState } from '../core/puzzle';
+import { drawCapy } from './capy';
 import { synth } from '../audio/synth';
 import { Particles, clamp, easeInOutQuad, easeOutBack, easeOutCubic, lerp } from './tween';
 
@@ -856,7 +857,7 @@ export class BoardView {
       ctx.rect(0, 0, this.W, g.y + cs * 0.02);
       ctx.clip();
     }
-    this.drawCapy(x, y - arc, cs * 0.95, this.face, sx, sy, mood, now);
+    drawCapy(this.ctx, x, y - arc, cs * 0.95, this.face, sx, sy, mood, now);
     ctx.restore();
     if (happy) {
       // translucent water in front of the capy
@@ -871,114 +872,5 @@ export class BoardView {
       ctx.restore();
     }
     void s;
-  }
-
-  /**
-   * Chibi capybara: oversized head, bean body, stubby legs, glossy eyes, bold outline.
-   * Origin is the middle of the feet; the sprite faces +x (flipped by `face`).
-   */
-  private drawCapy(x: number, y: number, u: number, face: number, sx: number, sy: number, mood: 'idle' | 'happy' | 'worried', now: number): void {
-    const ctx = this.ctx;
-    const OUT = '#5b3519';
-    const FUR = '#cf9358';
-    const FUR_D = '#a96e3b';
-    const BELLY = '#efc994';
-    const MUZ = '#f3d6aa';
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(face * sx, sy);
-    ctx.translate(-0.1 * u, 0);
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 0.034 * u;
-    ctx.strokeStyle = OUT;
-    const el = (cx: number, cy: number, rx: number, ry: number, fill: string, line = true, rot = 0): void => {
-      ctx.fillStyle = fill;
-      ctx.beginPath();
-      ctx.ellipse(cx * u, cy * u, rx * u, ry * u, rot, 0, Math.PI * 2);
-      ctx.fill();
-      if (line) ctx.stroke();
-    };
-    const leg = (lx: number, fill: string): void => {
-      ctx.fillStyle = fill;
-      rr(ctx, (lx - 0.06) * u, -0.17 * u, 0.12 * u, 0.18 * u, 0.055 * u);
-      ctx.fill();
-      ctx.stroke();
-    };
-    // far-side legs, body, near-side legs
-    leg(-0.2, FUR_D);
-    leg(0.17, FUR_D);
-    el(-0.05, -0.25, 0.31, 0.2, FUR);
-    el(-0.04, -0.17, 0.21, 0.085, BELLY, false);
-    leg(-0.31, FUR);
-    leg(0.07, FUR);
-    // far ear, head, near ear
-    el(0.27, -0.71, 0.058, 0.064, FUR_D);
-    el(0.14, -0.47, 0.34, 0.27, FUR);
-    ctx.save();
-    ctx.translate(-0.01 * u, -0.7 * u);
-    ctx.rotate(Math.sin(now / 650) * 0.07);
-    el(0, 0, 0.07, 0.076, FUR);
-    el(0.004, 0.006, 0.035, 0.04, '#eaa58c', false);
-    ctx.restore();
-    // muzzle, nose, cheek
-    el(0.38, -0.4, 0.15, 0.115, MUZ);
-    el(0.5, -0.45, 0.034, 0.025, OUT, false);
-    el(0.1, -0.35, 0.06, 0.036, 'rgba(255,105,105,0.45)', false);
-    // eyes
-    const blink = now % 3600 < 130;
-    const eye = (ex: number, ey: number, k: number): void => {
-      if (mood === 'happy') {
-        ctx.beginPath();
-        ctx.arc(ex * u, (ey + 0.012) * u, 0.045 * k * u, Math.PI * 1.08, Math.PI * 1.92);
-        ctx.stroke();
-      } else if (blink) {
-        ctx.beginPath();
-        ctx.moveTo((ex - 0.045 * k) * u, ey * u);
-        ctx.lineTo((ex + 0.045 * k) * u, ey * u);
-        ctx.stroke();
-      } else {
-        el(ex, ey, 0.05 * k, 0.066 * k, '#2a170a', false);
-        el(ex - 0.014 * k, ey - 0.022 * k, 0.02 * k, 0.022 * k, '#fff', false);
-        el(ex + 0.016 * k, ey + 0.022 * k, 0.01 * k, 0.01 * k, 'rgba(255,255,255,0.85)', false);
-      }
-    };
-    eye(0.15, -0.49, 1);
-    eye(0.33, -0.51, 0.88);
-    ctx.strokeStyle = OUT;
-    ctx.lineWidth = 0.03 * u;
-    if (mood === 'worried') {
-      ctx.beginPath();
-      ctx.moveTo(0.09 * u, -0.6 * u);
-      ctx.lineTo(0.21 * u, -0.57 * u);
-      ctx.moveTo(0.28 * u, -0.59 * u);
-      ctx.lineTo(0.4 * u, -0.62 * u);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0.37 * u, -0.34 * u);
-      ctx.quadraticCurveTo(0.4 * u, -0.37 * u, 0.43 * u, -0.34 * u);
-      ctx.quadraticCurveTo(0.45 * u, -0.32 * u, 0.47 * u, -0.35 * u);
-      ctx.stroke();
-      el(-0.12, -0.6 + Math.sin(now / 180) * 0.012, 0.026, 0.042, '#8fdcf2', false);
-    } else if (mood === 'happy') {
-      ctx.fillStyle = '#7d2f2f';
-      ctx.beginPath();
-      ctx.ellipse(0.41 * u, -0.345 * u, 0.045 * u, 0.04 * u, 0, 0, Math.PI);
-      ctx.fill();
-      ctx.stroke();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(0.36 * u, -0.345 * u);
-      ctx.quadraticCurveTo(0.4 * u, -0.3 * u, 0.44 * u, -0.345 * u);
-      ctx.stroke();
-    }
-    // tangerine balanced on the head
-    ctx.lineWidth = 0.03 * u;
-    const tx = 0.16;
-    const ty = -0.77;
-    el(tx, ty, 0.1, 0.092, '#f7931e');
-    el(tx - 0.035, ty - 0.035, 0.03, 0.017, 'rgba(255,255,255,0.65)', false, -0.6);
-    el(tx + 0.03, ty - 0.1, 0.05, 0.022, '#56b45a', true, -0.5);
-    ctx.restore();
   }
 }
